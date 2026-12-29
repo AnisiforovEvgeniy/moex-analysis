@@ -23,4 +23,8 @@
 
 - В `.agents/skills/<имя>/SKILL.md` размещай навыки для повторяемых задач. Описывай назначение, входные данные, рабочие команды, проверки и формат результата.
 - Храни общие правила здесь. Добавляй навык, когда есть проверенный сценарий, который нужно повторять.
-- Для запроса «сделай коммит» используй навык [git-commit](.agents/skills/git-commit/SKILL.md).
+- Для запроса «сделай коммит» используй навык [commits-creator](.agents/skills/commits-creator/SKILL.md).
+- Для форматирования JavaScript, TypeScript и других файлов с настроенным Prettier используй навык [prettier-format](.agents/skills/prettier-format/SKILL.md).
+- Для разработки и ревью Laravel-бэкенда используй навык [laravel-best-practices](.agents/skills/laravel-best-practices/SKILL.md).
+- Для разработки и ревью SQL-запросов используй навык [sql-best-practices](.agents/skills/sql-best-practices/SKILL.md).
+- Для проектирования подсистем, интеграций и изменений архитектуры используй навык [architecture-best-practices](.agents/skills/architecture-best-practices/SKILL.md).

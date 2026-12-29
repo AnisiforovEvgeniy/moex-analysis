@@ -1,0 +1,15 @@
+{
+  "version": "1.0.0",
+  "organization": "Vercel Engineering",
+  "date": "January 2026",
+  "abstract": "Руководство по оптимизации производительности приложений React и Next.js для ИИ-агентов и языковых моделей. Более 40 правил разбиты на восемь категорий по степени влияния, от устранения последовательных задержек и уменьшения сборки до точечных оптимизаций. Каждое правило содержит объяснение, примеры ошибочного и рекомендуемого кода и конкретные показатели влияния, на которые можно ориентироваться при рефакторинге и генерации кода.",
+  "references": [
+    "https://react.dev",
+    "https://nextjs.org",
+    "https://swr.vercel.app",
+    "https://github.com/shuding/better-all",
+    "https://github.com/isaacs/node-lru-cache",
+    "https://vercel.com/blog/how-we-optimized-package-imports-in-next-js",
+    "https://vercel.com/blog/how-we-made-the-vercel-dashboard-twice-as-fast"
+  ]
+}

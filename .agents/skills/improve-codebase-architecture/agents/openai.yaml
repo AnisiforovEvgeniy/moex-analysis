@@ -1,0 +1,5 @@
+interface:
+  display_name: "Улучшение архитектуры кода"
+  short_description: "Найти и подробно разобрать улучшения архитектуры"
+policy:
+  allow_implicit_invocation: false
