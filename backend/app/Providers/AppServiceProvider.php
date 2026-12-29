@@ -11,7 +11,8 @@ class AppServiceProvider extends ServiceProvider
      */
     public function register(): void
     {
-        //
+        // Laravel merges its framework defaults into the application's connection list.
+        config(['database.connections' => ['pgsql' => config('database.connections.pgsql')]]);
     }
 
     /**
