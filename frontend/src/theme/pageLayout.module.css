@@ -1,0 +1,13 @@
+.page {
+  max-inline-size: var(--moex-page-width);
+  margin-inline: auto;
+  padding: clamp(1.75rem, 5vw, 3.75rem) var(--moex-page-gutter);
+}
+
+.heading {
+  margin: 0;
+  font-size: clamp(2rem, 4vw, 3rem);
+  font-weight: 720;
+  line-height: 1.07;
+  letter-spacing: -0.045em;
+}

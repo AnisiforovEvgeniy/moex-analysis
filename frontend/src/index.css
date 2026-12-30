@@ -1,0 +1,20 @@
+:root {
+  --moex-page-background: #f3f7f7;
+  --moex-surface: #fff;
+  --moex-text: #183138;
+  --moex-muted-text: #546a70;
+  --moex-accent: #08796d;
+  --moex-border: #dce8e7;
+  --moex-panel-radius: 1rem;
+  --moex-font: system-ui, sans-serif;
+  --moex-page-width: 76rem;
+  --moex-page-gutter: clamp(1rem, 3vw, 2rem);
+}
+
+body {
+  margin: 0;
+  min-block-size: 100vh;
+  background: var(--moex-page-background);
+  color: var(--moex-text);
+  font-family: var(--moex-font);
+}

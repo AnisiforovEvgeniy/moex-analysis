@@ -1,0 +1,38 @@
+.root {
+  --moex-table-grid: #aebfc3;
+  --moex-table-year-line: #829da3;
+}
+
+.root :global(.ant-table) :global(.ant-table-container) :global(.ant-table-thead) > tr > th,
+.root :global(.ant-table) :global(.ant-table-row) > td {
+  border-block-end: 1px solid var(--moex-table-grid);
+  border-inline-end: var(--moex-table-column-rule, 1px solid var(--moex-table-grid));
+}
+
+.root :global(.ant-table-thead) > tr > th {
+  white-space: nowrap;
+}
+
+.root :global(.ant-table-body) {
+  block-size: var(--moex-table-height, auto);
+  scrollbar-color: #9ab5b4 #eff5f5;
+}
+
+.root :global(.ant-table-pagination.ant-pagination) {
+  flex-wrap: wrap;
+  row-gap: 0.375rem;
+  margin: 0;
+  padding: 0.875rem 1rem;
+  border-block-start: 1px solid var(--moex-border);
+}
+
+.root :global(.ant-pagination-options-size-changer-select) {
+  min-inline-size: 7rem;
+}
+
+@media (max-width: 34rem) {
+  .root :global(.ant-table-pagination.ant-pagination) {
+    justify-content: center;
+    padding-inline: 0.5rem;
+  }
+}

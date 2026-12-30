@@ -1,0 +1,185 @@
+.ticker {
+  display: inline-block;
+  padding: 0.15rem 0.45rem;
+  border-radius: 0.35rem;
+  background: #e9f1f2;
+  color: #294d54;
+  font: 650 0.75rem / 1.4 ui-monospace, Consolas, monospace;
+  letter-spacing: 0.035em;
+}
+
+td.tickerCell,
+td.streakCell,
+td.companyCell {
+  vertical-align: middle;
+}
+
+td.undated {
+  vertical-align: top;
+}
+
+td.companyCell {
+  font-weight: 600;
+}
+
+.period,
+.periodEnd {
+  --moex-table-column-rule: 2px solid var(--moex-table-year-line);
+}
+
+:global(.ant-table-wrapper) :global(.ant-table) th.period {
+  padding-block: 0.55rem;
+  background: #e2eeed;
+  color: var(--moex-text);
+  font-size: 0.95rem;
+  font-weight: 700;
+}
+
+:global(.ant-table-wrapper) :global(.ant-table) th.matrixCell {
+  padding: 0.4rem 0.55rem;
+  font-size: 0.8125rem;
+}
+
+:global(.ant-table-wrapper) :global(.ant-table) td.matrixCell {
+  position: relative;
+  padding: 0;
+  vertical-align: top;
+  font-variant-numeric: tabular-nums;
+}
+
+.paymentSizer {
+  block-size: calc(2.45rem * var(--payment-count));
+}
+
+.paymentStack {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  grid-auto-rows: minmax(0, 1fr);
+}
+
+.payment,
+.empty {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  box-sizing: border-box;
+  white-space: nowrap;
+}
+
+.payment + .payment {
+  border-block-start: 1px solid var(--moex-table-grid);
+}
+
+.empty {
+  color: var(--moex-muted-text);
+}
+
+.gap {
+  display: grid;
+  place-items: center;
+  inline-size: 100%;
+  block-size: 100%;
+  background: #edf2f4;
+  color: #435c65;
+  font-size: 0.8125rem;
+  font-weight: 650;
+}
+
+.legend span[data-tone='quick'],
+.gap[data-tone='quick'] {
+  background: #ddf3e8;
+  color: #176444;
+}
+
+.legend span[data-tone='medium'],
+.gap[data-tone='medium'] {
+  background: #fff0c9;
+  color: #704b0b;
+}
+
+.legend span[data-tone='slow'],
+.gap[data-tone='slow'] {
+  background: #ffe4d1;
+  color: #8a3d12;
+}
+
+.legend span[data-tone='open'],
+.gap[data-tone='open'] {
+  background: #f9dfe1;
+  color: #942d3a;
+}
+
+.undatedList {
+  display: grid;
+  gap: 0.35rem;
+  max-block-size: 15rem;
+  margin: 0;
+  padding: 0;
+  overflow-y: auto;
+  list-style: none;
+  font-variant-numeric: tabular-nums;
+}
+
+.undatedList li {
+  display: flex;
+  justify-content: space-between;
+  gap: 1rem;
+}
+
+.legend {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.35rem 0.875rem;
+  margin: 0;
+  padding: 0;
+  color: var(--moex-muted-text);
+  font-size: 0.75rem;
+  list-style: none;
+}
+
+.legend li {
+  display: flex;
+  gap: 0.35rem;
+  align-items: center;
+  white-space: nowrap;
+}
+
+.legend span {
+  inline-size: 0.65rem;
+  block-size: 0.65rem;
+  border-radius: 0.18rem;
+  border: 1px solid currentColor;
+}
+
+td.streakCell {
+  font-weight: 650;
+  font-variant-numeric: tabular-nums;
+}
+
+:global(.ant-table-wrapper) :global(.ant-table) td.streakGreen {
+  background: #ddf3e8;
+  color: #176444;
+}
+
+:global(.ant-table-wrapper) :global(.ant-table) td.streakOrange {
+  background: #ffe4d1;
+  color: #8a3d12;
+}
+
+:global(.ant-table-wrapper) :global(.ant-table) td.streakRed {
+  background: #f9dfe1;
+  color: #942d3a;
+}
+
+.sortPriority {
+  margin-inline-start: 0.2rem;
+  color: var(--moex-accent);
+  font-size: 0.65em;
+}
+
+.companyLink {
+  color: var(--moex-accent);
+  text-decoration: underline;
+  text-underline-offset: 0.15em;
+}

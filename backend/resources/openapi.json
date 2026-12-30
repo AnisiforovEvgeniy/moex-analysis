@@ -1,0 +1,976 @@
+{
+  "openapi": "3.0.3",
+  "info": {
+    "title": "Анализ MOEX API",
+    "version": "1.0.0",
+    "description": "Дивиденды, расчёты по дневным котировкам MOEX и годовая прибыль компаний. Примеры ответов иллюстративные."
+  },
+  "servers": [
+    {
+      "url": "/api/v1"
+    }
+  ],
+  "tags": [
+    {
+      "name": "Дивиденды"
+    },
+    {
+      "name": "Компании"
+    }
+  ],
+  "paths": {
+    "/dividends": {
+      "get": {
+        "tags": [
+          "Дивиденды"
+        ],
+        "operationId": "listDividends",
+        "summary": "Список дивидендных выплат",
+        "description": "Одна запись соответствует одной выплате. По умолчанию записи идут от последних дат реестра.",
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/Ticker"
+          },
+          {
+            "name": "ex_year",
+            "in": "query",
+            "description": "Год первого торгового дня без дивидендов.",
+            "schema": {
+              "type": "integer",
+              "minimum": 1000,
+              "maximum": 9999
+            }
+          },
+          {
+            "name": "date_from",
+            "in": "query",
+            "description": "Дата закрытия реестра от, включительно.",
+            "schema": {
+              "type": "string",
+              "format": "date"
+            }
+          },
+          {
+            "name": "date_to",
+            "in": "query",
+            "description": "Дата закрытия реестра до, включительно. Укажите дату не раньше date_from.",
+            "schema": {
+              "type": "string",
+              "format": "date"
+            }
+          },
+          {
+            "name": "sort",
+            "in": "query",
+            "description": "Поле сортировки.",
+            "schema": {
+              "type": "string",
+              "enum": [
+                "ticker",
+                "company",
+                "exDate",
+                "amount",
+                "yieldPercent",
+                "gapClosedDate",
+                "sessionsToClose"
+              ]
+            }
+          },
+          {
+            "name": "direction",
+            "in": "query",
+            "description": "Направление сортировки.",
+            "schema": {
+              "type": "string",
+              "enum": [
+                "asc",
+                "desc"
+              ],
+              "default": "desc"
+            }
+          },
+          {
+            "$ref": "#/components/parameters/Page"
+          },
+          {
+            "name": "per_page",
+            "in": "query",
+            "description": "Выплат на странице.",
+            "schema": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 100,
+              "default": 100
+            },
+            "example": 20
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Успешный ответ",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DividendPage"
+                },
+                "example": {
+                  "data": [
+                    {
+                      "id": "123",
+                      "exDate": "2024-07-11",
+                      "recordDate": "2024-07-11",
+                      "amount": 33.3,
+                      "currency": "RUB",
+                      "yieldPercent": 10.1,
+                      "gapStatus": "closed",
+                      "gapClosedDate": "2024-07-23",
+                      "sessionsToClose": 9,
+                      "pricesThrough": "2024-12-30",
+                      "ticker": "SBER",
+                      "company": "ПАО Сбербанк",
+                      "companyShortName": "Сбербанк",
+                      "period": "2023",
+                      "lastBuyDate": "2024-07-10",
+                      "lastBuyMethod": "provided",
+                      "gapPercent": -9.8
+                    }
+                  ],
+                  "links": {
+                    "first": "http://127.0.0.1:8000/api/v1/dividends?page=1",
+                    "last": "http://127.0.0.1:8000/api/v1/dividends?page=1",
+                    "prev": null,
+                    "next": null
+                  },
+                  "meta": {
+                    "current_page": 1,
+                    "last_page": 1,
+                    "total": 1,
+                    "from": 1,
+                    "to": 1,
+                    "per_page": 20,
+                    "path": "http://127.0.0.1:8000/api/v1/dividends",
+                    "links": [
+                      {
+                        "url": null,
+                        "label": "Previous",
+                        "active": false
+                      },
+                      {
+                        "url": "http://127.0.0.1:8000/api/v1/dividends?page=1",
+                        "label": "1",
+                        "active": true
+                      },
+                      {
+                        "url": null,
+                        "label": "Next",
+                        "active": false
+                      }
+                    ]
+                  }
+                }
+              }
+            }
+          },
+          "422": {
+            "$ref": "#/components/responses/ValidationError"
+          }
+        }
+      }
+    },
+    "/dividends/matrix": {
+      "get": {
+        "tags": [
+          "Дивиденды"
+        ],
+        "operationId": "getDividendMatrix",
+        "summary": "Таблица дивидендов по тикерам и годам",
+        "description": "Одна строка соответствует тикеру. По умолчанию сортировка идёт по числу лет с выплатой, по убыванию. Для сортировки по нескольким полям API принимает последовательные индексы sorts[0], sorts[1] и далее. Индексная сортировка имеет приоритет над sort, direction и sort_year.",
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/Ticker"
+          },
+          {
+            "name": "share_type",
+            "in": "query",
+            "description": "Тип акции.",
+            "schema": {
+              "type": "string",
+              "enum": [
+                "common_share",
+                "preferred_share"
+              ]
+            }
+          },
+          {
+            "$ref": "#/components/parameters/Page"
+          },
+          {
+            "name": "per_page",
+            "in": "query",
+            "description": "Тикеров на странице.",
+            "schema": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 100,
+              "default": 25
+            },
+            "example": 20
+          },
+          {
+            "name": "sort",
+            "in": "query",
+            "description": "Поле одиночной сортировки.",
+            "schema": {
+              "type": "string",
+              "enum": [
+                "ticker",
+                "company",
+                "paymentStreak",
+                "yieldPercent",
+                "exDate",
+                "sessionsToClose"
+              ]
+            }
+          },
+          {
+            "name": "direction",
+            "in": "query",
+            "description": "Направление одиночной сортировки. При указанном sort по умолчанию asc.",
+            "schema": {
+              "type": "string",
+              "enum": [
+                "asc",
+                "desc"
+              ]
+            }
+          },
+          {
+            "name": "sort_year",
+            "in": "query",
+            "description": "Год для yieldPercent, exDate и sessionsToClose. Обязателен при выборе одного из этих полей в sort.",
+            "schema": {
+              "type": "integer",
+              "minimum": 1000,
+              "maximum": 9999
+            }
+          },
+          {
+            "name": "sorts[0][field]",
+            "in": "query",
+            "description": "Поле сортировки с приоритетом 1.",
+            "schema": {
+              "type": "string",
+              "enum": [
+                "ticker",
+                "company",
+                "paymentStreak",
+                "yieldPercent",
+                "exDate",
+                "sessionsToClose"
+              ]
+            }
+          },
+          {
+            "name": "sorts[0][direction]",
+            "in": "query",
+            "description": "Направление сортировки с приоритетом 1. Укажите вместе с полем.",
+            "schema": {
+              "type": "string",
+              "enum": [
+                "asc",
+                "desc"
+              ]
+            }
+          },
+          {
+            "name": "sorts[0][year]",
+            "in": "query",
+            "description": "Год для полей yieldPercent, exDate и sessionsToClose с приоритетом 1.",
+            "schema": {
+              "type": "integer",
+              "minimum": 1000,
+              "maximum": 9999
+            }
+          },
+          {
+            "name": "sorts[1][field]",
+            "in": "query",
+            "description": "Поле сортировки с приоритетом 2.",
+            "schema": {
+              "type": "string",
+              "enum": [
+                "ticker",
+                "company",
+                "paymentStreak",
+                "yieldPercent",
+                "exDate",
+                "sessionsToClose"
+              ]
+            }
+          },
+          {
+            "name": "sorts[1][direction]",
+            "in": "query",
+            "description": "Направление сортировки с приоритетом 2. Укажите вместе с полем.",
+            "schema": {
+              "type": "string",
+              "enum": [
+                "asc",
+                "desc"
+              ]
+            }
+          },
+          {
+            "name": "sorts[1][year]",
+            "in": "query",
+            "description": "Год для полей yieldPercent, exDate и sessionsToClose с приоритетом 2.",
+            "schema": {
+              "type": "integer",
+              "minimum": 1000,
+              "maximum": 9999
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Успешный ответ",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DividendMatrixPage"
+                },
+                "example": {
+                  "data": [
+                    {
+                      "ticker": "SBER",
+                      "kind": "common_share",
+                      "companyShortName": "Сбербанк",
+                      "paymentStreak": {
+                        "years": 1,
+                        "from": 2024,
+                        "through": 2024
+                      },
+                      "payments": {
+                        "2024": [
+                          {
+                            "id": "123",
+                            "exDate": "2024-07-11",
+                            "recordDate": "2024-07-11",
+                            "amount": 33.3,
+                            "currency": "RUB",
+                            "yieldPercent": 10.1,
+                            "gapStatus": "closed",
+                            "gapClosedDate": "2024-07-23",
+                            "sessionsToClose": 9,
+                            "pricesThrough": "2024-12-30"
+                          }
+                        ]
+                      }
+                    }
+                  ],
+                  "meta": {
+                    "current_page": 1,
+                    "last_page": 1,
+                    "total": 1
+                  }
+                }
+              }
+            }
+          },
+          "422": {
+            "$ref": "#/components/responses/ValidationError"
+          }
+        }
+      }
+    },
+    "/dividends/filters": {
+      "get": {
+        "tags": [
+          "Дивиденды"
+        ],
+        "operationId": "getDividendFilters",
+        "summary": "Значения фильтров таблицы",
+        "responses": {
+          "200": {
+            "description": "Успешный ответ",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DividendFilters"
+                },
+                "example": {
+                  "years": [
+                    "2024",
+                    "2023"
+                  ],
+                  "hasUndated": false,
+                  "companies": [
+                    {
+                      "ticker": "SBER",
+                      "company": "ПАО Сбербанк",
+                      "companyShortName": "Сбербанк",
+                      "kind": "common_share"
+                    }
+                  ]
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/companies/{ticker}/profit": {
+      "get": {
+        "tags": [
+          "Компании"
+        ],
+        "operationId": "getCompanyProfit",
+        "summary": "Годовая чистая прибыль по МСФО",
+        "parameters": [
+          {
+            "name": "ticker",
+            "in": "path",
+            "required": true,
+            "description": "Тикер MOEX.",
+            "schema": {
+              "type": "string",
+              "pattern": "^[A-Za-z0-9][A-Za-z0-9._-]{0,35}$"
+            },
+            "example": "SBER"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Успешный ответ",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CompanyProfit"
+                },
+                "example": {
+                  "ticker": "SBER",
+                  "companyShortName": "Сбербанк",
+                  "sourceUrl": "https://investmint.ru/sber/reports/",
+                  "status": "available",
+                  "points": [
+                    {
+                      "year": 2021,
+                      "netProfitRub": 1246000000000
+                    },
+                    {
+                      "year": 2022,
+                      "netProfitRub": 271000000000
+                    },
+                    {
+                      "year": 2023,
+                      "netProfitRub": null
+                    },
+                    {
+                      "year": 2024,
+                      "netProfitRub": null
+                    },
+                    {
+                      "year": 2025,
+                      "netProfitRub": null
+                    }
+                  ]
+                }
+              }
+            }
+          },
+          "404": {
+            "$ref": "#/components/responses/CompanyNotFound"
+          }
+        }
+      }
+    }
+  },
+  "components": {
+    "parameters": {
+      "Ticker": {
+        "name": "ticker",
+        "in": "query",
+        "description": "Тикер MOEX в верхнем регистре.",
+        "schema": {
+          "type": "string",
+          "pattern": "^[A-Z0-9][A-Z0-9._-]{0,35}$"
+        },
+        "example": "SBER"
+      },
+      "Page": {
+        "name": "page",
+        "in": "query",
+        "description": "Номер страницы.",
+        "schema": {
+          "type": "integer",
+          "minimum": 1,
+          "default": 1
+        }
+      }
+    },
+    "responses": {
+      "ValidationError": {
+        "description": "Параметры запроса не прошли проверку.",
+        "content": {
+          "application/json": {
+            "schema": {
+              "type": "object",
+              "required": [
+                "message",
+                "errors"
+              ],
+              "properties": {
+                "message": {
+                  "type": "string"
+                },
+                "errors": {
+                  "type": "object",
+                  "additionalProperties": {
+                    "type": "array",
+                    "items": {
+                      "type": "string"
+                    }
+                  }
+                }
+              }
+            },
+            "example": {
+              "message": "The per page field must be between 1 and 100.",
+              "errors": {
+                "per_page": [
+                  "The per page field must be between 1 and 100."
+                ]
+              }
+            }
+          }
+        }
+      },
+      "CompanyNotFound": {
+        "description": "Компания с таким тикером отсутствует в справочнике.",
+        "content": {
+          "application/json": {
+            "schema": {
+              "type": "object",
+              "required": [
+                "message"
+              ],
+              "properties": {
+                "message": {
+                  "type": "string"
+                }
+              }
+            },
+            "example": {
+              "message": "Not Found"
+            }
+          }
+        }
+      }
+    },
+    "schemas": {
+      "Payment": {
+        "type": "object",
+        "required": [
+          "id",
+          "exDate",
+          "recordDate",
+          "amount",
+          "currency",
+          "yieldPercent",
+          "gapStatus",
+          "gapClosedDate",
+          "sessionsToClose",
+          "pricesThrough"
+        ],
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "exDate": {
+            "type": "string",
+            "format": "date",
+            "nullable": true
+          },
+          "recordDate": {
+            "type": "string",
+            "format": "date"
+          },
+          "amount": {
+            "type": "number"
+          },
+          "currency": {
+            "type": "string"
+          },
+          "yieldPercent": {
+            "type": "number",
+            "nullable": true
+          },
+          "gapStatus": {
+            "type": "string",
+            "enum": [
+              "closed",
+              "open",
+              "no_gap",
+              "insufficient_data",
+              "missing_purchase_date",
+              "missing_ex_session"
+            ]
+          },
+          "gapClosedDate": {
+            "type": "string",
+            "format": "date",
+            "nullable": true
+          },
+          "sessionsToClose": {
+            "type": "integer",
+            "minimum": 0,
+            "nullable": true
+          },
+          "pricesThrough": {
+            "type": "string",
+            "format": "date",
+            "nullable": true
+          }
+        }
+      },
+      "Dividend": {
+        "allOf": [
+          {
+            "$ref": "#/components/schemas/Payment"
+          },
+          {
+            "type": "object",
+            "required": [
+              "ticker",
+              "company",
+              "companyShortName",
+              "period",
+              "lastBuyDate",
+              "lastBuyMethod",
+              "gapPercent"
+            ],
+            "properties": {
+              "ticker": {
+                "type": "string"
+              },
+              "company": {
+                "type": "string"
+              },
+              "companyShortName": {
+                "type": "string"
+              },
+              "period": {
+                "type": "string",
+                "nullable": true
+              },
+              "lastBuyDate": {
+                "type": "string",
+                "format": "date",
+                "nullable": true
+              },
+              "lastBuyMethod": {
+                "type": "string",
+                "enum": [
+                  "estimated",
+                  "provided"
+                ]
+              },
+              "gapPercent": {
+                "type": "number",
+                "nullable": true
+              }
+            }
+          }
+        ]
+      },
+      "DividendPage": {
+        "type": "object",
+        "required": [
+          "data",
+          "links",
+          "meta"
+        ],
+        "properties": {
+          "data": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/Dividend"
+            }
+          },
+          "links": {
+            "type": "object",
+            "required": [
+              "first",
+              "last",
+              "prev",
+              "next"
+            ],
+            "properties": {
+              "first": {
+                "type": "string",
+                "nullable": true
+              },
+              "last": {
+                "type": "string",
+                "nullable": true
+              },
+              "prev": {
+                "type": "string",
+                "nullable": true
+              },
+              "next": {
+                "type": "string",
+                "nullable": true
+              }
+            }
+          },
+          "meta": {
+            "type": "object",
+            "required": [
+              "current_page",
+              "last_page",
+              "total",
+              "from",
+              "to",
+              "per_page",
+              "path",
+              "links"
+            ],
+            "properties": {
+              "current_page": {
+                "type": "integer"
+              },
+              "last_page": {
+                "type": "integer"
+              },
+              "total": {
+                "type": "integer"
+              },
+              "from": {
+                "type": "integer",
+                "nullable": true
+              },
+              "to": {
+                "type": "integer",
+                "nullable": true
+              },
+              "per_page": {
+                "type": "integer"
+              },
+              "path": {
+                "type": "string"
+              },
+              "links": {
+                "type": "array",
+                "items": {
+                  "type": "object",
+                  "required": [
+                    "url",
+                    "label",
+                    "active"
+                  ],
+                  "properties": {
+                    "url": {
+                      "type": "string",
+                      "nullable": true
+                    },
+                    "label": {
+                      "type": "string"
+                    },
+                    "active": {
+                      "type": "boolean"
+                    },
+                    "page": {
+                      "type": "integer",
+                      "nullable": true
+                    }
+                  }
+                }
+              }
+            }
+          }
+        }
+      },
+      "DividendMatrixRow": {
+        "type": "object",
+        "required": [
+          "ticker",
+          "kind",
+          "companyShortName",
+          "paymentStreak",
+          "payments"
+        ],
+        "properties": {
+          "ticker": {
+            "type": "string"
+          },
+          "kind": {
+            "type": "string"
+          },
+          "companyShortName": {
+            "type": "string"
+          },
+          "paymentStreak": {
+            "type": "object",
+            "required": [
+              "years",
+              "from",
+              "through"
+            ],
+            "properties": {
+              "years": {
+                "type": "integer"
+              },
+              "from": {
+                "type": "integer",
+                "nullable": true
+              },
+              "through": {
+                "type": "integer",
+                "nullable": true
+              }
+            }
+          },
+          "payments": {
+            "type": "object",
+            "description": "Ключи — годы отсечки или undated для выплат без определённой даты отсечки.",
+            "additionalProperties": {
+              "type": "array",
+              "items": {
+                "$ref": "#/components/schemas/Payment"
+              }
+            }
+          }
+        }
+      },
+      "DividendMatrixPage": {
+        "type": "object",
+        "required": [
+          "data",
+          "meta"
+        ],
+        "properties": {
+          "data": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/DividendMatrixRow"
+            }
+          },
+          "meta": {
+            "type": "object",
+            "required": [
+              "current_page",
+              "last_page",
+              "total"
+            ],
+            "properties": {
+              "current_page": {
+                "type": "integer"
+              },
+              "last_page": {
+                "type": "integer"
+              },
+              "total": {
+                "type": "integer"
+              }
+            }
+          }
+        }
+      },
+      "DividendFilters": {
+        "type": "object",
+        "required": [
+          "years",
+          "hasUndated",
+          "companies"
+        ],
+        "properties": {
+          "years": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "pattern": "^[0-9]{4}$"
+            }
+          },
+          "hasUndated": {
+            "type": "boolean"
+          },
+          "companies": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "required": [
+                "ticker",
+                "company",
+                "companyShortName",
+                "kind"
+              ],
+              "properties": {
+                "ticker": {
+                  "type": "string"
+                },
+                "company": {
+                  "type": "string"
+                },
+                "companyShortName": {
+                  "type": "string"
+                },
+                "kind": {
+                  "type": "string"
+                }
+              }
+            }
+          }
+        }
+      },
+      "CompanyProfit": {
+        "type": "object",
+        "required": [
+          "ticker",
+          "companyShortName",
+          "sourceUrl",
+          "status",
+          "points"
+        ],
+        "properties": {
+          "ticker": {
+            "type": "string"
+          },
+          "companyShortName": {
+            "type": "string"
+          },
+          "sourceUrl": {
+            "type": "string",
+            "format": "uri"
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "available",
+              "missing"
+            ]
+          },
+          "points": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "required": [
+                "year",
+                "netProfitRub"
+              ],
+              "properties": {
+                "year": {
+                  "type": "integer"
+                },
+                "netProfitRub": {
+                  "type": "number",
+                  "nullable": true
+                }
+              }
+            }
+          }
+        }
+      }
+    }
+  }
+}

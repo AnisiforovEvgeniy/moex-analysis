@@ -1,76 +1,11 @@
 <?php
 
 declare(strict_types=1);
+use App\Services\DividendGap;
 
 require_once __DIR__.'/MoexMarketSources.php';
 
-const T_PLUS_ONE = '2023-07-31';
-
-function gapResult(string $registry, array $candles, ?string $verifiedLastBuy): array
-{
-    $result = ['lastBuy' => null, 'exDate' => null, 'base' => null, 'gap' => null,
-        'closed' => null, 'sessions' => null, 'method' => null, 'status' => 'мало свечей'];
-
-    $dates = array_keys($candles);
-    $lastBuy = $verifiedLastBuy;
-    $result['method'] = $lastBuy === null ? 'оценка' : 'введена';
-
-    if ($lastBuy === null) {
-        if ($registry < '2014-01-01' || ($registry >= '2023-07-28' && $registry <= '2023-08-02')) {
-            $result['status'] = 'нужна дата покупки';
-
-            return $result;
-        }
-        // Estimation: trading days with candles serve as a proxy for settlement days.
-        $before = array_values(array_filter($dates, static fn (string $date): bool => $date < $registry));
-        $lag = $registry >= T_PLUS_ONE ? 1 : 2;
-        $lastBuy = $before[count($before) - $lag] ?? null;
-        if ($lastBuy !== null && $lastBuy < (new DateTimeImmutable($registry))->modify('-14 days')->format('Y-m-d')) {
-            $lastBuy = null;
-        }
-    }
-
-    $result['lastBuy'] = $lastBuy;
-    if ($lastBuy === null || ! isset($candles[$lastBuy])) {
-        return $result;
-    }
-
-    $base = (float) $candles[$lastBuy]['close'];
-    $result['base'] = $base;
-    $latestExDate = (new DateTimeImmutable($lastBuy))->modify('+7 days')->format('Y-m-d');
-    $sessions = 0;
-
-    foreach ($candles as $day => $candle) {
-        if ($day <= $lastBuy) {
-            continue;
-        }
-        $sessions++;
-
-        if ($sessions === 1) {
-            if ($day > $latestExDate) {
-                return $result;
-            }
-            $result['exDate'] = $day;
-            $result['gap'] = ((float) $candle['open'] / $base - 1) * 100;
-            if ((float) $candle['open'] >= $base) {
-                $result['status'] = 'не было';
-
-                return $result;
-            }
-        }
-        if ((float) $candle['high'] >= $base) {
-            $result['closed'] = $day;
-            $result['sessions'] = $sessions;
-            $result['status'] = 'закрыт';
-
-            return $result;
-        }
-    }
-
-    $result['status'] = $sessions > 0 ? 'не закрыт в выборке' : 'нет свечи после отсечки';
-
-    return $result;
-}
+require_once __DIR__.'/../app/Services/DividendGap.php';
 
 function runReport(array $args, callable $fetch, callable $loadDividends): void
 {
@@ -162,7 +97,7 @@ function runReport(array $args, callable $fetch, callable $loadDividends): void
         $date = $event['date'];
         $currency = $event['currency'];
         $amount = $event['amount'];
-        $gap = gapResult($date, $candles, $lastBuyDates[$date] ?? null);
+        $gap = DividendGap::calculate($date, $candles, $lastBuyDates[$date] ?? null);
         $yield = $gap['base'] !== null && in_array($currency, ['RUB', 'SUR', 'RUR'], true)
             ? $amount / $gap['base'] * 100 : null;
         $decimal = static fn (?float $value): string => $value === null ? '—' : number_format($value, 2, '.', '');
@@ -173,14 +108,14 @@ function runReport(array $args, callable $fetch, callable $loadDividends): void
             rtrim(rtrim(number_format($amount, 10, '.', ''), '0'), '.')." {$currency}",
             $event['status'] !== '' ? $event['status'] : '—',
             $gap['lastBuy'] ?? '—',
-            $gap['method'] === 'введена' && ! isset($manualLastBuyDates[$date]) ? 'источник' : $gap['method'],
+            $gap['method'] === 'estimated' ? 'оценка' : (isset($manualLastBuyDates[$date]) ? 'введена' : 'источник'),
             $decimal($gap['base']),
             $percent($yield),
             $gap['exDate'] ?? '—',
             $percent($gap['gap']),
             $gap['closed'] ?? '—',
             $gap['sessions'] ?? '—',
-            $gap['status'],
+            DividendGap::STATUS_LABELS[$gap['status']],
         ])."\n";
     }
 }

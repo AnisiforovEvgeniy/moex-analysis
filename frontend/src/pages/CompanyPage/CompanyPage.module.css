@@ -1,0 +1,48 @@
+.header {
+  display: grid;
+  justify-items: start;
+  gap: 0.65rem;
+  margin-block-end: 1.75rem;
+}
+
+.header a,
+.panelHeader a {
+  color: var(--moex-accent);
+  font-weight: 600;
+}
+
+.ticker {
+  color: var(--moex-muted-text);
+  font: 600 0.875rem ui-monospace, Consolas, monospace;
+}
+
+.panel {
+  min-inline-size: 0;
+  padding: clamp(1rem, 3vw, 1.75rem);
+  border: 1px solid var(--moex-border);
+  border-radius: var(--moex-panel-radius);
+  background: var(--moex-surface);
+}
+
+.panelHeader {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem 1.5rem;
+  justify-content: space-between;
+  align-items: flex-start;
+}
+
+.panelHeader h2 {
+  margin: 0;
+  font-size: 1.25rem;
+}
+
+.panelHeader p {
+  margin: 0.3rem 0 0;
+  color: var(--moex-muted-text);
+}
+
+.notice {
+  margin: 1.25rem 0 0;
+  color: var(--moex-muted-text);
+}

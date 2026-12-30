@@ -14,83 +14,87 @@ final class MarketHistoryImport
 
     private const SOURCE_INVESTMINT = ['code' => 'investmint', 'name' => 'Инвестминт MCP', 'base_url' => 'https://mcp.investmint.ru/mcp'];
 
-    public function import(string $ticker, ?string $from, string $till, bool $incremental): array
+    public function import(string $ticker, ?string $from, string $till, bool $incremental, ?string $only = null): array
     {
         require_once base_path('scripts/MoexMarketSources.php');
 
-        $issSource = $this->source(self::SOURCE_ISS);
-        $dividendSource = $this->source(self::SOURCE_INVESTMINT);
         $listing = null;
         $results = [];
 
-        $results['prices_daily'] = $this->run($issSource, 'prices_daily', $ticker, $from, $till,
-            function (int $run) use ($ticker, $from, $till, $incremental, $issSource, &$listing): array {
-                $listing = $this->listing($ticker);
-                $start = max($listing->history_from, $from ?? $listing->history_from);
-                if ($incremental) {
-                    $previous = DB::table('prices_daily')->where([
-                        'source_id' => $issSource, 'instrument_listing_id' => $listing->id,
-                    ])->max('trade_date');
-                    if ($previous !== null) {
-                        $start = max($start, (new DateTimeImmutable(min($previous, $till)))->modify('-7 days')->format('Y-m-d'));
-                    }
-                }
-                $end = min($till, $listing->history_till);
-                DB::table('import_runs')->where('id', $run)->update([
-                    'scope' => $this->json(['ticker' => $ticker, 'board' => 'TQBR', 'from' => $start, 'till' => $end]),
-                ]);
-
-                $rows = [];
-                if ($start <= $end) {
-                    foreach (\issCandlePages($ticker, $start, $end, \issRows(...)) as $page) {
-                        foreach ($page as $raw) {
-                            $day = \isoDate(substr($raw['begin'], 0, 10));
-                            if ($day < $start || $day > $end) {
-                                throw new RuntimeException("ISS вернул свечу вне диапазона: {$day}.");
-                            }
-                            $record = ['trade_date' => $day];
-                            foreach (['open', 'high', 'low', 'close', 'volume'] as $field) {
-                                $value = $raw[$field] ?? null;
-                                if (! is_numeric($value) && ! ($field === 'volume' && $value === null)) {
-                                    throw new RuntimeException("ISS: некорректное поле {$field} на {$day}.");
-                                }
-                                $record[$field] = $value === null ? null : (string) $value;
-                            }
-                            $this->add($rows, $this->key($listing->id, $day), $record, $raw);
+        if ($only !== 'dividends') {
+            $issSource = $this->source(self::SOURCE_ISS);
+            $results['prices_daily'] = $this->run($issSource, 'prices_daily', $ticker, $from, $till,
+                function (int $run) use ($ticker, $from, $till, $incremental, $issSource, &$listing): array {
+                    $listing = $this->listing($ticker);
+                    $start = max($listing->history_from, $from ?? $listing->history_from);
+                    if ($incremental) {
+                        $previous = DB::table('prices_daily')->where([
+                            'source_id' => $issSource, 'instrument_listing_id' => $listing->id,
+                        ])->max('trade_date');
+                        if ($previous !== null) {
+                            $start = max($start, (new DateTimeImmutable(min($previous, $till)))->modify('-7 days')->format('Y-m-d'));
                         }
                     }
-                }
+                    $end = min($till, $listing->history_till);
+                    DB::table('import_runs')->where('id', $run)->update([
+                        'scope' => $this->json(['ticker' => $ticker, 'board' => 'TQBR', 'from' => $start, 'till' => $end]),
+                    ]);
 
-                return $this->save($run, $issSource, 'prices_daily', $rows,
-                    ['instrument_listing_id' => $listing->id], 'trade_date',
-                    'https://iss.moex.com/iss/engines/stock/markets/shares/boards/TQBR/securities/'.$ticker.'/candles.json');
-            });
+                    $rows = [];
+                    if ($start <= $end) {
+                        foreach (\issCandlePages($ticker, $start, $end, \issRows(...)) as $page) {
+                            foreach ($page as $raw) {
+                                $day = \isoDate(substr($raw['begin'], 0, 10));
+                                if ($day < $start || $day > $end) {
+                                    throw new RuntimeException("ISS вернул свечу вне диапазона: {$day}.");
+                                }
+                                $record = ['trade_date' => $day];
+                                foreach (['open', 'high', 'low', 'close', 'volume'] as $field) {
+                                    $value = $raw[$field] ?? null;
+                                    if (! is_numeric($value) && ! ($field === 'volume' && $value === null)) {
+                                        throw new RuntimeException("ISS: некорректное поле {$field} на {$day}.");
+                                    }
+                                    $record[$field] = $value === null ? null : (string) $value;
+                                }
+                                $this->add($rows, $this->key($listing->id, $day), $record, $raw);
+                            }
+                        }
+                    }
 
-        $dividendFrom = $from ?? '1900-01-01';
-        $results['dividends'] = $this->run($dividendSource, 'dividends', $ticker, $dividendFrom, $till,
-            function (int $run) use ($ticker, $dividendFrom, $till, $dividendSource, &$listing): array {
-                $listing ??= $this->listing($ticker);
-                $client = new \InvestmintDividends(\postMcpJson(...));
-                $rows = [];
-                foreach ($client->dividends($ticker, $dividendFrom, $till) as $entry) {
-                    $raw = $entry['raw'];
-                    $period = trim((string) ($raw['period'] ?? ''));
-                    $key = $this->key($listing->isin, $entry['registryclosedate'], $entry['currencyid'], $period);
-                    $this->add($rows, $key, [
-                        'external_key' => $key,
-                        'period' => $period !== '' ? $period : null,
-                        'record_date' => $entry['registryclosedate'],
-                        'last_buy_date' => $entry['last_buy'] ?: null,
-                        'amount' => (string) $raw['amount'],
-                        'currency' => $entry['currencyid'],
-                        'status' => 'official',
-                    ], $raw);
-                }
+                    return $this->save($run, $issSource, 'prices_daily', $rows,
+                        ['instrument_listing_id' => $listing->id], 'trade_date',
+                        'https://iss.moex.com/iss/engines/stock/markets/shares/boards/TQBR/securities/'.$ticker.'/candles.json');
+                });
+        }
 
-                return $this->save($run, $dividendSource, 'dividends', $rows,
-                    ['instrument_id' => $listing->instrument_id], 'external_key',
-                    'https://investmint.ru/'.strtolower($ticker).'/divs/');
-            });
+        if ($only !== 'prices') {
+            $dividendSource = $this->source(self::SOURCE_INVESTMINT);
+            $dividendFrom = $from ?? '1900-01-01';
+            $results['dividends'] = $this->run($dividendSource, 'dividends', $ticker, $dividendFrom, $till,
+                function (int $run) use ($ticker, $dividendFrom, $till, $dividendSource, &$listing): array {
+                    $listing ??= $this->listing($ticker);
+                    $client = new \InvestmintDividends(\postMcpJson(...));
+                    $rows = [];
+                    foreach ($client->dividends($ticker, $dividendFrom, $till) as $entry) {
+                        $raw = $entry['raw'];
+                        $period = trim((string) ($raw['period'] ?? ''));
+                        $key = $this->key($listing->isin, $entry['registryclosedate'], $entry['currencyid'], $period);
+                        $this->add($rows, $key, [
+                            'external_key' => $key,
+                            'period' => $period !== '' ? $period : null,
+                            'record_date' => $entry['registryclosedate'],
+                            'last_buy_date' => $entry['last_buy'] ?: null,
+                            'amount' => (string) $raw['amount'],
+                            'currency' => $entry['currencyid'],
+                            'status' => 'official',
+                        ], $raw);
+                    }
+
+                    return $this->save($run, $dividendSource, 'dividends', $rows,
+                        ['instrument_id' => $listing->instrument_id], 'external_key',
+                        'https://investmint.ru/'.strtolower($ticker).'/divs/');
+                });
+        }
 
         return $results;
     }
@@ -107,7 +111,7 @@ final class MarketHistoryImport
     {
         $instrument = collect(\issRows('/securities.json', 'securities', ['q' => $ticker]))->firstWhere('secid', $ticker);
         $board = collect(\issRows("/securities/{$ticker}.json", 'boards'))->firstWhere('boardid', 'TQBR');
-        if (empty($instrument['isin']) || empty($instrument['emitent_inn']) || empty($instrument['emitent_title']) ||
+        if (empty($instrument['isin']) || empty($instrument['emitent_title']) ||
             empty($board['listed_from']) || empty($board['history_from']) || empty($board['history_till']) ||
             empty($board['currencyid']) || empty($instrument['type']) || empty($instrument['name'])) {
             throw new RuntimeException("ISS: нет однозначной карточки выпуска или истории TQBR для {$ticker}.");
@@ -115,12 +119,17 @@ final class MarketHistoryImport
 
         return DB::transaction(function () use ($ticker, $instrument, $board): object {
             $now = now();
-            $inn = (string) $instrument['emitent_inn'];
-            DB::table('companies')->upsert([[
-                'inn' => $inn, 'name' => $instrument['emitent_title'], 'created_at' => $now, 'updated_at' => $now,
-            ]], ['inn'], ['name']);
-            $issuer = DB::table('companies')->where('inn', $inn)->value('id');
             $isin = $instrument['isin'];
+            $inn = $instrument['emitent_inn'] ?? null;
+            $company = ['name' => $instrument['emitent_title'], 'created_at' => $now, 'updated_at' => $now];
+            if ($inn !== null && $inn !== '') {
+                DB::table('companies')->upsert([$company + ['inn' => $inn]], ['inn'], ['name']);
+                $issuer = DB::table('companies')->where('inn', $inn)->value('id');
+            } else {
+                $issuer = DB::table('instruments')->where('isin', $isin)->value('company_id')
+                    ?? DB::table('companies')->insertGetId($company);
+            }
+
             DB::table('instruments')->upsert([[
                 'isin' => $isin, 'company_id' => $issuer, 'name' => $instrument['name'], 'kind' => $instrument['type'],
                 'created_at' => $now, 'updated_at' => $now,
