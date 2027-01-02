@@ -3,6 +3,7 @@ import { ColumnSeries } from '@highcharts/react/series/Column'
 import type { ChartProps } from './Chart.types'
 import styles from './Chart.module.css'
 
+const labelColor = '#314b50'
 const numberFormat = new Intl.NumberFormat('ru-RU', { maximumFractionDigits: 2 })
 
 export default function Chart({ type, seriesName, points, unit }: ChartProps) {
@@ -13,13 +14,18 @@ export default function Chart({ type, seriesName, points, unit }: ChartProps) {
       categories: points.map(({ label }) => label),
       lineColor: '#aebfc3',
       tickColor: '#aebfc3',
+      labels: { style: { color: labelColor } },
     },
     yAxis: {
-      title: { text: unit },
+      title: { text: unit, style: { color: labelColor } },
+      labels: { style: { color: labelColor } },
+      minPadding: 0.12,
+      maxPadding: 0.12,
       gridLineColor: '#e2ebed',
       plotLines: [{ value: 0, width: 1, color: '#829da3', zIndex: 2 }],
     },
     legend: { enabled: false },
+    credits: { enabled: false },
     tooltip: { valueSuffix: ' ' + unit },
     lang: { decimalPoint: ',', thousandsSep: ' ' },
   }
@@ -32,18 +38,23 @@ export default function Chart({ type, seriesName, points, unit }: ChartProps) {
             name={seriesName}
             data={points.map(({ value }) => value)}
             color="#08796d"
-            options={{ negativeColor: '#bb5461', animation: false }}
+            options={{
+              negativeColor: '#bb5461',
+              animation: false,
+              dataLabels: {
+                enabled: true,
+                inside: false,
+                crop: false,
+                overflow: 'allow',
+                style: { color: labelColor, textOutline: 'none' },
+                formatter() {
+                  return typeof this.y === 'number' ? numberFormat.format(this.y) : undefined
+                },
+              },
+            }}
           />
         )}
       </HighchartsChart>
-      <dl className={styles.values}>
-        {points.map(({ label, value }) => (
-          <div key={label} className={styles.point}>
-            <dt>{label}</dt>
-            <dd>{value === null ? '—' : numberFormat.format(value) + ' ' + unit}</dd>
-          </div>
-        ))}
-      </dl>
     </figure>
   )
 }

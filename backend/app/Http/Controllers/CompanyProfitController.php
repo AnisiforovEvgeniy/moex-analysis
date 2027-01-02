@@ -2,14 +2,14 @@
 
 namespace App\Http\Controllers;
 
+use App\Services\BigCapitalCompanyProfit;
 use App\Services\CompanyDisplayName;
-use App\Services\InvestmintCompanyProfit;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Support\Facades\DB;
 
 final class CompanyProfitController extends Controller
 {
-    public function __invoke(string $ticker, InvestmintCompanyProfit $source): JsonResponse
+    public function __invoke(string $ticker): JsonResponse
     {
         $ticker = strtoupper($ticker);
         $company = DB::table('instrument_listings as listing')
@@ -25,16 +25,20 @@ final class CompanyProfitController extends Controller
         abort_if($company === null, 404);
 
         $lastYear = now('Europe/Moscow')->year - 1;
-        $profits = DB::table('company_annual_profits')
+        $reports = DB::table('company_annual_profits')
             ->where('company_id', $company->id)
             ->where('year', '<=', $lastYear)
-            ->pluck('net_profit_rub', 'year');
+            ->orderByDesc('year')
+            ->get(['year', 'net_profit_rub', 'source_url']);
+        $preferredReport = $reports->first(fn ($report) => str_starts_with($report->source_url, BigCapitalCompanyProfit::CATALOG_URL));
+        $sourceUrl = ($preferredReport ?? $reports->first())?->source_url ?? BigCapitalCompanyProfit::CATALOG_URL;
+        $profits = $reports->where('source_url', $sourceUrl)->pluck('net_profit_rub', 'year');
         $firstYear = min($lastYear - 4, $profits->keys()->min() ?? $lastYear);
 
         return response()->json([
             'ticker' => $ticker,
             'companyShortName' => CompanyDisplayName::format($ticker, $company->name, $company->kind),
-            'sourceUrl' => $source->sourceUrl($ticker),
+            'sourceUrl' => $sourceUrl,
             'status' => $profits->isEmpty() ? 'missing' : 'available',
             'points' => array_map(static fn (int $year): array => [
                 'year' => $year,

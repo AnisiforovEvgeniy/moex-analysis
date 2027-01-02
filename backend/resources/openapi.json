@@ -493,6 +493,7 @@
         ],
         "operationId": "getCompanyProfit",
         "summary": "Годовая чистая прибыль по МСФО",
+        "description": "Сохранённые в PostgreSQL годовые данные. Основной источник — BigCapital. Пропущенные годы имеют значение null.",
         "parameters": [
           {
             "name": "ticker",
@@ -517,16 +518,16 @@
                 "example": {
                   "ticker": "SBER",
                   "companyShortName": "Сбербанк",
-                  "sourceUrl": "https://investmint.ru/sber/reports/",
+                  "sourceUrl": "https://bigcapital.org/moex/sber/",
                   "status": "available",
                   "points": [
                     {
                       "year": 2021,
-                      "netProfitRub": 1246000000000
+                      "netProfitRub": 1250700000000
                     },
                     {
                       "year": 2022,
-                      "netProfitRub": 271000000000
+                      "netProfitRub": 275100000000
                     },
                     {
                       "year": 2023,

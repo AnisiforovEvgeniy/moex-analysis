@@ -30,7 +30,7 @@ export default function CompanyPage() {
             <h2 id="profit-heading">Чистая прибыль</h2>
             <p>Годовая отчётность по МСФО</p>
           </div>
-          {data && <a href={data.sourceUrl} target="_blank" rel="noreferrer">Отчётность на Инвестминте</a>}
+          {data?.status === 'available' && <a href={data.sourceUrl} target="_blank" rel="noreferrer">Источник отчётности</a>}
         </div>
 
         {isPending && <p role="status" className={styles.notice}>Загружаю отчётность…</p>}
