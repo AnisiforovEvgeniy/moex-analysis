@@ -34,14 +34,20 @@ export function getDividendScrollWidth(periods: string[]): number {
 function renderPayment(payment: DividendPayment, field: typeof metrics[number]['field']): ReactNode {
   if (field === 'yieldPercent') {
     const amount = amountFormat.format(payment.amount) + ' ' + (payment.currency === 'RUB' ? '₽' : payment.currency)
+    const priceNote = payment.gapStatus === 'announced' && payment.pricesThrough !== null
+      ? '. Доходность по цене закрытия за ' + formatDate(payment.pricesThrough)
+      : ''
     return (
-      <span title={'Дивиденд на акцию: ' + amount}>
+      <span title={'Дивиденд на акцию: ' + amount + priceNote}>
         {payment.yieldPercent === null ? '—' : percents.format(payment.yieldPercent / 100)}
       </span>
     )
   }
 
   if (field === 'exDate') {
+    if (payment.gapStatus === 'announced') {
+      return <span title="Объявленная дата закрытия реестра">{formatDate(payment.recordDate)}</span>
+    }
     return payment.exDate === null
       ? <span title={'Реестр закрыт ' + formatDate(payment.recordDate)}>—</span>
       : formatDate(payment.exDate)

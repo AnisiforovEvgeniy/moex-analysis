@@ -1,4 +1,5 @@
 export type GapStatus =
+  | 'announced'
   | 'closed'
   | 'open'
   | 'no_gap'

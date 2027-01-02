@@ -1,0 +1,10 @@
+.root:global(.ant-tooltip) {
+  max-inline-size: min(30rem, calc(100vw - 2rem));
+}
+
+.root .container {
+  padding: 0.75rem;
+  border: 1px solid var(--moex-border);
+  color: var(--moex-text, #183138);
+  font-size: 0.8125rem;
+}

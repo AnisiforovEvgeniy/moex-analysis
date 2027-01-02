@@ -1,5 +1,5 @@
-import { infiniteQueryOptions, queryOptions } from '@tanstack/react-query'
-import type { DividendFilters, DividendFilterOptions, DividendPage } from './dividends.types'
+import { queryOptions } from '@tanstack/react-query'
+import type { DividendFilters, DividendFilterOptions, DividendPage, DividendPayment } from './dividends.types'
 
 async function requestDividends<T>(path: string, signal: AbortSignal): Promise<T> {
   const response = await fetch(path, { headers: { Accept: 'application/json' }, signal })
@@ -17,12 +17,11 @@ export const dividendFilterQueryOptions = queryOptions({
   retry: 1,
 })
 
-export function dividendQueryOptions(filters: DividendFilters, firstPage: number, pageSize: number) {
-  return infiniteQueryOptions({
-    queryKey: ['dividends', filters, firstPage, pageSize] as const,
-    initialPageParam: firstPage,
-    queryFn: ({ signal, pageParam, queryKey: [, requestFilters, , requestPageSize] }) => {
-      const query = new URLSearchParams({ per_page: String(requestPageSize), page: String(pageParam) })
+export function dividendQueryOptions(filters: DividendFilters, page: number, pageSize: number) {
+  return queryOptions({
+    queryKey: ['dividends', filters, page, pageSize] as const,
+    queryFn: ({ signal, queryKey: [, requestFilters, requestPage, requestPageSize] }) => {
+      const query = new URLSearchParams({ per_page: String(requestPageSize), page: String(requestPage) })
       if (requestFilters.ticker !== undefined) query.set('ticker', requestFilters.ticker)
       if (requestFilters.shareType !== undefined) query.set('share_type', requestFilters.shareType)
 
@@ -35,17 +34,42 @@ export function dividendQueryOptions(filters: DividendFilters, firstPage: number
 
       return requestDividends<DividendPage>('/api/v1/dividends/matrix?' + query, signal)
     },
-    getNextPageParam: ({ meta }) =>
-      meta.current_page < meta.last_page ? meta.current_page + 1 : undefined,
+
     placeholderData: (data, previous) => {
       const previousFilters = previous?.queryKey[1]
       return previousFilters?.ticker === filters.ticker
         && previousFilters?.shareType === filters.shareType
         && JSON.stringify(previousFilters?.sorts) === JSON.stringify(filters.sorts)
         && previous?.queryKey[3] === pageSize
-        ? data
+        ? data && { ...data, data: [] }
         : undefined
     },
+    staleTime: 60_000,
+    retry: 1,
+  })
+}
+
+export type UpcomingDividend = {
+  id: string
+  ticker: string
+  companyShortName: string
+  kind: string
+  recordDate: string
+  amount: number
+  currency: string
+  yieldPercent: number | null
+  priceDate: string | null
+  medianGapSessions: number | null
+  gapSampleSize: number
+  gapHistory: DividendPayment[]
+  sourceUrl: string
+}
+
+export function upcomingDividendsQueryOptions(year: number) {
+  return queryOptions({
+    queryKey: ['upcoming-dividends', year],
+    queryFn: ({ signal }) =>
+      requestDividends<{ data: UpcomingDividend[] }>('/api/v1/dividends/upcoming?year=' + year, signal),
     staleTime: 60_000,
     retry: 1,
   })

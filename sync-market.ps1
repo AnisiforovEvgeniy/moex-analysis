@@ -1,4 +1,5 @@
 #requires -Version 5.1
+param([switch]$DividendsOnly)
 
 $ErrorActionPreference = 'Stop'
 $backend = Join-Path $PSScriptRoot 'backend'
@@ -7,39 +8,92 @@ $database = 'moex-analysis-db-local'
 $docker = (Get-Command docker.exe -ErrorAction Stop).Source
 $php = (Get-Command php.exe -ErrorAction Stop).Source
 
-try {
-    Add-Content -LiteralPath $log -Value ("[{0:O}] MOEX sync started." -f (Get-Date)) -Encoding UTF8
-    & $docker version --format '{{.Server.Version}}' 2>$null | Out-Null
-    if ($LASTEXITCODE -ne 0) {
-        & $docker desktop start --timeout 120
-        if ($LASTEXITCODE -ne 0) { throw 'Docker Desktop could not start.' }
+function Write-SyncLog {
+    param([string]$Message)
+
+    Add-Content -LiteralPath $log -Value ("[{0:O}] {1}" -f (Get-Date), $Message) -Encoding UTF8
+}
+
+function Invoke-Docker {
+    param([string[]]$Arguments)
+
+    # Windows PowerShell reports redirected native stderr as an error record.
+    $ErrorActionPreference = 'Continue'
+    $PSNativeCommandUseErrorActionPreference = $false
+    $output = & $docker @Arguments 2>&1
+    [pscustomobject]@{ ExitCode = $LASTEXITCODE; Output = ($output | Out-String).Trim() }
+}
+
+function Start-MoexDatabase {
+    $versionArguments = @('version', '--format', '{{.Server.Version}}')
+    $version = Invoke-Docker -Arguments $versionArguments
+    if ($version.ExitCode -ne 0) {
+        Write-SyncLog 'Docker engine is unavailable. Starting Docker Desktop.'
+        $startup = Invoke-Docker -Arguments @('desktop', 'start', '--timeout', '120')
+        if ($startup.ExitCode -ne 0) {
+            throw "Docker Desktop could not start: $($startup.Output)"
+        }
+
+        $deadline = (Get-Date).AddSeconds(60)
+        do {
+            $version = Invoke-Docker -Arguments $versionArguments
+            if ($version.ExitCode -eq 0) { break }
+            Start-Sleep -Seconds 2
+        } while ((Get-Date) -lt $deadline)
+
+        if ($version.ExitCode -ne 0) {
+            throw "Docker engine did not become ready: $($version.Output)"
+        }
     }
 
-    & $docker start $database | Out-Null
-    if ($LASTEXITCODE -ne 0) { throw "Could not start container $database." }
+    $container = Invoke-Docker -Arguments @('start', $database)
+    if ($container.ExitCode -ne 0) {
+        throw "Could not start container ${database}: $($container.Output)"
+    }
 
-    $ready = $false
     for ($attempt = 0; $attempt -lt 45; $attempt++) {
-        & $docker exec $database pg_isready -q 2>$null
-        if ($LASTEXITCODE -eq 0) {
-            $ready = $true
-            break
-        }
+        $health = Invoke-Docker -Arguments @('exec', $database, 'pg_isready', '-q')
+        if ($health.ExitCode -eq 0) { return }
         Start-Sleep -Seconds 1
     }
-    if (!$ready) { throw 'PostgreSQL did not become ready.' }
+
+    throw "PostgreSQL did not become ready in ${database}: $($health.Output)"
+}
+
+$mode = if ($DividendsOnly) { 'dividend history' } else { 'daily' }
+$artisanArguments = if ($DividendsOnly) {
+    @('artisan', 'moex:import', '--market', '--only=dividends', '--no-interaction', '--no-ansi')
+} else {
+    @('artisan', 'moex:sync', '--no-interaction', '--no-ansi')
+}
+
+try {
+    Write-SyncLog "MOEX $mode sync started."
+    Start-MoexDatabase
 
     Push-Location -LiteralPath $backend
     try {
-        & $php artisan moex:sync --no-interaction --no-ansi | Add-Content -LiteralPath $log -Encoding UTF8
-        $status = $LASTEXITCODE
+        $status = & {
+            $ErrorActionPreference = 'Continue'
+            $PSNativeCommandUseErrorActionPreference = $false
+            $previousEncoding = [Console]::OutputEncoding
+            try {
+                [Console]::OutputEncoding = [Text.UTF8Encoding]::new($false)
+                & $php @artisanArguments 2>&1 | ForEach-Object {
+                    Add-Content -LiteralPath $log -Value $_.ToString() -Encoding UTF8 -ErrorAction Stop
+                }
+                $LASTEXITCODE
+            } finally {
+                [Console]::OutputEncoding = $previousEncoding
+            }
+        }
     } finally {
         Pop-Location
     }
 
-    Add-Content -LiteralPath $log -Value ("[{0:O}] MOEX sync finished with exit code {1}." -f (Get-Date), $status) -Encoding UTF8
+    Write-SyncLog "MOEX $mode sync finished with exit code $status."
     exit $status
 } catch {
-    Add-Content -LiteralPath $log -Value ("[{0:O}] {1}" -f (Get-Date), $_.Exception.Message) -Encoding UTF8
+    Write-SyncLog "MOEX $mode sync failed: $($_.Exception.Message)"
     throw
 }

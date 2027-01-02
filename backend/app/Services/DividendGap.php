@@ -18,6 +18,38 @@ final class DividendGap
         'missing_ex_session' => 'нет свечи после отсечки',
     ];
 
+    /** @param list<string> $dates Ordered trading dates */
+    public static function exDate(string $registry, array $dates, ?string $verifiedLastBuy): ?string
+    {
+        $lastBuy = $verifiedLastBuy ?? (self::canEstimate($registry) ? self::estimateLastBuy($registry, $dates) : null);
+        $index = $lastBuy === null ? false : array_search($lastBuy, $dates, true);
+        $next = $index === false ? null : ($dates[$index + 1] ?? null);
+
+        return $next !== null && self::isExSession($lastBuy, $next) ? $next : null;
+    }
+
+    private static function canEstimate(string $registry): bool
+    {
+        return $registry >= '2014-01-01' && ($registry < '2023-07-28' || $registry > '2023-08-02');
+    }
+
+    /** @param list<string> $dates */
+    private static function estimateLastBuy(string $registry, array $dates): ?string
+    {
+        // Trading days with candles serve as a proxy for settlement days.
+        $before = array_values(array_filter($dates, static fn (string $date): bool => $date < $registry));
+        $lag = $registry >= self::T_PLUS_ONE ? 1 : 2;
+        $lastBuy = $before[count($before) - $lag] ?? null;
+        $earliest = (new DateTimeImmutable($registry))->modify('-14 days')->format('Y-m-d');
+
+        return $lastBuy !== null && $lastBuy >= $earliest ? $lastBuy : null;
+    }
+
+    private static function isExSession(string $lastBuy, string $next): bool
+    {
+        return $next <= (new DateTimeImmutable($lastBuy))->modify('+7 days')->format('Y-m-d');
+    }
+
     public static function calculate(string $registry, array $candles, ?string $verifiedLastBuy): array
     {
         $result = ['lastBuy' => null, 'exDate' => null, 'base' => null, 'gap' => null,
@@ -28,18 +60,12 @@ final class DividendGap
         $result['method'] = $lastBuy === null ? 'estimated' : 'provided';
 
         if ($lastBuy === null) {
-            if ($registry < '2014-01-01' || ($registry >= '2023-07-28' && $registry <= '2023-08-02')) {
+            if (! self::canEstimate($registry)) {
                 $result['status'] = 'missing_purchase_date';
 
                 return $result;
             }
-            // Estimation: trading days with candles serve as a proxy for settlement days.
-            $before = array_values(array_filter($dates, static fn (string $date): bool => $date < $registry));
-            $lag = $registry >= self::T_PLUS_ONE ? 1 : 2;
-            $lastBuy = $before[count($before) - $lag] ?? null;
-            if ($lastBuy !== null && $lastBuy < (new DateTimeImmutable($registry))->modify('-14 days')->format('Y-m-d')) {
-                $lastBuy = null;
-            }
+            $lastBuy = self::estimateLastBuy($registry, $dates);
         }
 
         $result['lastBuy'] = $lastBuy;
@@ -49,7 +75,6 @@ final class DividendGap
 
         $base = (float) $candles[$lastBuy]['close'];
         $result['base'] = $base;
-        $latestExDate = (new DateTimeImmutable($lastBuy))->modify('+7 days')->format('Y-m-d');
         $sessions = 0;
 
         foreach ($candles as $day => $candle) {
@@ -59,7 +84,7 @@ final class DividendGap
             $sessions++;
 
             if ($sessions === 1) {
-                if ($day > $latestExDate) {
+                if (! self::isExSession($lastBuy, $day)) {
                     return $result;
                 }
                 $result['exDate'] = $day;

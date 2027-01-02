@@ -16,6 +16,14 @@ final class DividendController extends Controller
         return response()->json($history->filterOptions());
     }
 
+    public function upcoming(Request $request, DividendHistory $history): JsonResponse
+    {
+        $filters = $request->validate(['year' => ['sometimes', 'required', 'integer', 'between:1000,9999']]);
+        $year = (int) ($filters['year'] ?? now('Europe/Moscow')->year);
+
+        return response()->json(['data' => $history->upcoming($year)]);
+    }
+
     public function matrix(Request $request, DividendHistory $history): JsonResponse
     {
         $filters = $request->validate([

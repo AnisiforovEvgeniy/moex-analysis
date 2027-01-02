@@ -11,6 +11,7 @@ Route::get('/openapi.json', fn () => response()->file(resource_path('openapi.jso
 
 Route::get('/v1/dividends', DividendController::class)->name('api.v1.dividends.index');
 
+Route::get('/v1/dividends/upcoming', [DividendController::class, 'upcoming'])->name('api.v1.dividends.upcoming');
 Route::get('/v1/dividends/filters', [DividendController::class, 'filters'])->name('api.v1.dividends.filters');
 
 Route::get('/v1/dividends/matrix', [DividendController::class, 'matrix'])->name('api.v1.dividends.matrix');

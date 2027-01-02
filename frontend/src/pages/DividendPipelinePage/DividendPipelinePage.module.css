@@ -1,0 +1,256 @@
+.header {
+  display: grid;
+  justify-items: start;
+  gap: 0.75rem;
+  margin-block-end: 1.75rem;
+}
+
+.backLink {
+  color: var(--moex-accent);
+  font-weight: 600;
+  text-underline-offset: 0.2em;
+}
+
+.panel {
+  padding: clamp(0.75rem, 2.5vw, 1.5rem);
+  border: 1px solid var(--moex-border);
+  border-radius: var(--moex-panel-radius);
+  background: var(--moex-surface);
+  box-shadow: 0 16px 36px -24px #264b5045, 0 2px 6px #264b5008;
+}
+
+.panelHeader {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  align-items: center;
+  gap: 0.5rem 1rem;
+  margin-block-end: 1rem;
+  padding-inline: 0.25rem;
+}
+
+.panelHeader h2,
+.empty {
+  margin: 0;
+}
+
+.panelHeader h2 {
+  font-size: 1.25rem;
+}
+
+.empty {
+  color: var(--moex-muted-text);
+}
+
+.flowToolbar {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  align-items: center;
+  gap: 0.5rem 1rem;
+  margin-block-end: 0.75rem;
+}
+
+.flowToolbar p {
+  margin: 0;
+  color: var(--moex-muted-text);
+  font-size: 0.875rem;
+}
+
+.resetButton {
+  padding: 0.4rem 0.65rem;
+  border: 1px solid var(--moex-border);
+  border-radius: 0.4rem;
+  background: var(--moex-surface);
+  color: var(--moex-accent);
+  font: inherit;
+  font-size: 0.8125rem;
+  cursor: pointer;
+}
+
+.resetButton:hover {
+  background: var(--moex-page-background);
+}
+
+.flow {
+  block-size: clamp(26rem, 68vh, 46rem);
+  overflow: hidden;
+  border: 1px solid var(--moex-border);
+  border-radius: 0.875rem;
+  background: radial-gradient(circle, #cbdfdc 1px, transparent 1px) 0 0 / 16px 16px #f4f9f8;
+}
+
+.flow :global(.react-flow) {
+  --xy-background-color: transparent;
+  --xy-controls-button-background-color: #fff;
+  --xy-controls-button-background-color-hover: #e5f3f0;
+  --xy-controls-button-color: #244b45;
+  --xy-controls-button-border-color: #cbdedb;
+}
+
+.card {
+  display: grid;
+  align-content: center;
+  gap: 0.625rem;
+  box-sizing: border-box;
+  block-size: 100%;
+  padding: 0.75rem 0.5rem;
+  border: 1px solid #cbdedb;
+  border-block-start: 2px solid #78b9ad;
+  border-radius: 0.75rem;
+  background: var(--moex-surface);
+  box-shadow: 0 4px 12px #203f4410;
+}
+
+.handle {
+  visibility: hidden;
+}
+
+.company {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.25rem 0.5rem;
+  margin: 0;
+  font-size: 0.875rem;
+  line-height: 1.2;
+  overflow-wrap: anywhere;
+}
+
+.ticker {
+  padding: 0.2rem 0.375rem;
+  border-radius: 0.3125rem;
+  background: #e5f3f0;
+  color: #125c51;
+  font: 700 0.75rem / 1.25 ui-monospace, Consolas, monospace;
+  letter-spacing: 0.02em;
+}
+
+.metrics {
+  display: grid;
+  grid-template-columns: minmax(max-content, 1fr) max-content;
+  gap: 0.5rem 0.375rem;
+  margin: 0;
+}
+
+.metrics dl {
+  margin: 0;
+}
+
+.metrics dt,
+.gapTrigger {
+  color: var(--moex-muted-text);
+  font-size: 0.75rem;
+  line-height: 1.25;
+}
+
+.metrics dd {
+  margin: 0;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}
+
+.dateMetric {
+  display: flex;
+  grid-column: 1 / -1;
+  justify-content: space-between;
+  align-items: baseline;
+  gap: 0.375rem;
+  padding-block-end: 0.4rem;
+  border-block-end: 1px solid #e6eeed;
+}
+
+.dateMetric dd {
+  font-size: 0.8125rem;
+}
+
+.metrics .yield {
+  font-size: 1.0625rem;
+  line-height: 1.3;
+}
+
+.yield {
+  color: var(--moex-accent);
+}
+
+.gapTrigger {
+  align-self: start;
+  cursor: help;
+  border-radius: 0.25rem;
+  white-space: nowrap;
+  color: var(--moex-accent);
+  text-decoration: underline dotted;
+  text-underline-offset: 0.2em;
+}
+
+.gapTrigger:hover,
+.gapTrigger:focus-visible {
+  text-decoration-style: solid;
+}
+
+.gapTrigger:focus-visible {
+  outline: 2px solid var(--moex-accent);
+  outline-offset: 2px;
+}
+
+.gapHistoryTitle {
+  display: block;
+  margin-block-end: 0.125rem;
+  font-size: 0.875rem;
+}
+
+.gapHistoryNote {
+  margin: 0 0 0.625rem;
+  color: var(--moex-muted-text);
+}
+
+.gapHistory {
+  display: grid;
+  gap: 0.625rem;
+  max-block-size: min(18rem, 40vh);
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  padding-inline-end: 0.375rem;
+}
+
+.gapHistory h4 {
+  margin: 0 0 0.125rem;
+  color: var(--moex-accent);
+  font-size: inherit;
+}
+
+.gapHistory ul {
+  display: grid;
+  gap: 0.25rem;
+  margin: 0;
+  padding-inline-start: 1rem;
+}
+
+.shareTypeFilter {
+  inline-size: min(100%, 15rem);
+}
+
+.dataNote {
+  margin: 0 0 0.75rem;
+  color: var(--moex-muted-text);
+  font-size: 0.875rem;
+}
+
+.amount {
+  display: flex;
+  grid-column: 1 / -1;
+  justify-content: space-between;
+  align-items: baseline;
+  gap: 0.375rem;
+}
+
+.amount dd,
+.sourceLink {
+  font-size: 0.8125rem;
+}
+
+.sourceLink {
+  justify-self: start;
+  color: var(--moex-accent);
+  text-underline-offset: 0.15em;
+}

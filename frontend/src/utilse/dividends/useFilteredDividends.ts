@@ -1,4 +1,4 @@
-import { useInfiniteQuery, useQuery } from '@tanstack/react-query'
+import { useQuery } from '@tanstack/react-query'
 import type { TableProps, TableRef } from 'antd'
 import { useLayoutEffect, useRef, useState } from 'react'
 import { dividendFilterQueryOptions, dividendQueryOptions } from '../../api/dividends'
@@ -8,10 +8,9 @@ import { getDividendFilterOptions, shareTypeOptions } from './getDividendFilterO
 import { defaultDividendSorts, getDividendSortKey, parseDividendSort } from './dividendSort'
 
 export function useFilteredDividends() {
-  const [{ filters, page, firstPage, pageSize }, setSelection] = useState(() => ({
+  const [{ filters, page, pageSize }, setSelection] = useState(() => ({
     filters: readDividendFilters(),
     page: 1,
-    firstPage: 1,
     pageSize: readDividendPageSize(),
   }))
   const tableRef = useRef<TableRef>(null)
@@ -22,10 +21,7 @@ export function useFilteredDividends() {
   const companies = options?.companies.filter(({ kind }) => !filters.shareType || kind === filters.shareType)
   const ticker = companies?.some(({ value }) => value === filters.ticker) === false ? undefined : filters.ticker
   const activeFilters = { ...filters, ticker }
-  const dividends = useInfiniteQuery(dividendQueryOptions(activeFilters, firstPage, pageSize))
-  const pages = dividends.data?.pages ?? []
-  const currentPage = pages.find(({ meta }) => meta.current_page === page)
-  const total = (currentPage ?? pages[0])?.meta.total ?? 0
+  const dividends = useQuery(dividendQueryOptions(activeFilters, page, pageSize))
 
   useLayoutEffect(() => {
     tableRef.current?.scrollTo({ top: 0 })
@@ -33,7 +29,7 @@ export function useFilteredDividends() {
 
   function updateFilters(changes: DividendFilters) {
     const nextFilters = { ...activeFilters, ...changes }
-    setSelection((current) => ({ ...current, filters: nextFilters, page: 1, firstPage: 1 }))
+    setSelection((current) => ({ ...current, filters: nextFilters, page: 1 }))
     saveDividendFilters(nextFilters)
   }
 
@@ -49,25 +45,11 @@ export function useFilteredDividends() {
 
   function changePage(nextPage: number, nextPageSize = pageSize) {
     if (nextPageSize !== pageSize) {
-      setSelection((current) => ({ ...current, page: 1, firstPage: 1, pageSize: nextPageSize }))
+      setSelection((current) => ({ ...current, page: 1, pageSize: nextPageSize }))
       saveDividendPageSize(nextPageSize)
       return
     }
-    if (page === nextPage) return
-
-    if (!dividends.isPlaceholderData && pages.some(({ meta }) => meta.current_page === nextPage)) {
-      setSelection((current) => ({ ...current, page: nextPage }))
-      return
-    }
-
-    if (!dividends.isFetching && !dividends.isPlaceholderData && dividends.hasNextPage
-      && nextPage === (pages.at(-1)?.meta.current_page ?? 0) + 1) {
-      setSelection((current) => ({ ...current, page: nextPage }))
-      void dividends.fetchNextPage({ cancelRefetch: false })
-      return
-    }
-
-    setSelection((current) => ({ ...current, page: nextPage, firstPage: nextPage }))
+    setSelection((current) => ({ ...current, page: nextPage }))
   }
 
   const onTableChange: NonNullable<TableProps<DividendRow>['onChange']> = (_, __, sorter, { action }) => {
@@ -97,14 +79,14 @@ export function useFilteredDividends() {
     shareTypeOptions,
     setShareType,
     setTicker,
-    rows: currentPage?.data ?? [],
-    loading: dividends.isPending || (dividends.isFetching && currentPage === undefined),
+    rows: dividends.data?.data ?? [],
+    loading: dividends.isPending || dividends.isPlaceholderData,
     error: dividends.error?.message,
     optionsError,
-    total,
+    total: dividends.data?.meta.total ?? 0,
     pagination: {
       current: page,
-      total,
+      total: dividends.data?.meta.total ?? 0,
       pageSize,
       pageSizeOptions,
       showSizeChanger: {

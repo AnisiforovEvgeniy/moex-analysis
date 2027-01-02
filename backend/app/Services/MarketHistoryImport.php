@@ -14,9 +14,15 @@ final class MarketHistoryImport
 
     private const SOURCE_INVESTMINT = ['code' => 'investmint', 'name' => 'Инвестминт MCP', 'base_url' => 'https://mcp.investmint.ru/mcp'];
 
-    public function import(string $ticker, ?string $from, string $till, bool $incremental, ?string $only = null): array
+    private const SOURCE_UPCOMING = ['code' => 'investmint-upcoming', 'name' => 'Инвестминт — объявленные дивиденды', 'base_url' => 'https://mcp.investmint.ru/mcp'];
+
+    public function import(string $ticker, ?string $from, string $till, bool $incremental, ?string $only = null, ?array $upcomingPayload = null): array
     {
         require_once base_path('scripts/MoexMarketSources.php');
+
+        if ($only === 'upcoming') {
+            return ['dividends_upcoming' => $this->importUpcoming($ticker, $from, $till, $upcomingPayload)];
+        }
 
         $listing = null;
         $results = [];
@@ -71,8 +77,9 @@ final class MarketHistoryImport
             $dividendSource = $this->source(self::SOURCE_INVESTMINT);
             $dividendFrom = $from ?? '1900-01-01';
             $results['dividends'] = $this->run($dividendSource, 'dividends', $ticker, $dividendFrom, $till,
-                function (int $run) use ($ticker, $dividendFrom, $till, $dividendSource, &$listing): array {
-                    $listing ??= $this->listing($ticker);
+                function (int $run) use ($ticker, $dividendFrom, $till, $dividendSource, $only, &$listing): array {
+                    $listing ??= ($only === 'dividends' ? $this->activeDividendListing($ticker) : null)
+                        ?? $this->listing($ticker);
                     $client = new \InvestmintDividends(\postMcpJson(...));
                     $rows = [];
                     foreach ($client->dividends($ticker, $dividendFrom, $till) as $entry) {
@@ -99,12 +106,54 @@ final class MarketHistoryImport
         return $results;
     }
 
+    private function importUpcoming(string $ticker, ?string $from, string $till, ?array $payload): array
+    {
+        $from ??= now('Europe/Moscow')->toDateString();
+        $source = $this->source(self::SOURCE_UPCOMING);
+
+        return $this->run($source, 'dividends_upcoming', $ticker, $from, $till,
+            function (int $run) use ($ticker, $from, $till, $source, $payload): array {
+                $client = new \InvestmintDividends(\postMcpJson(...));
+                $entry = $client->upcoming($ticker, $payload);
+                $rows = [];
+                $url = 'https://investmint.ru/'.strtolower($ticker).'/divs/';
+                if ($entry === null || $entry['record_date'] < $from || $entry['record_date'] > $till) {
+                    return $this->save($run, $source, 'dividends', $rows, [], 'external_key', $url);
+                }
+
+                $listing = $this->listing($ticker);
+                $key = $this->key($listing->isin, $entry['record_date'], 'RUB');
+                $this->add($rows, $key, [
+                    'external_key' => $key,
+                    'period' => $entry['period'],
+                    'record_date' => $entry['record_date'],
+                    'amount' => (string) $entry['amount'],
+                    'currency' => 'RUB',
+                    'status' => 'announced',
+                ], $entry['raw']);
+
+                return $this->save($run, $source, 'dividends', $rows,
+                    ['instrument_id' => $listing->instrument_id], 'external_key', $entry['source'] ?? $url);
+            }, ['replay' => $payload !== null]);
+    }
+
     private function source(array $source): int
     {
         // The lock in the command serializes the imports. The upsert also protects other writers.
         DB::table('sources')->upsert([$source + ['created_at' => now(), 'updated_at' => now()]], ['code'], ['name', 'base_url']);
 
         return (int) DB::table('sources')->where('code', $source['code'])->value('id');
+    }
+
+    private function activeDividendListing(string $ticker): ?object
+    {
+        return DB::table('instrument_listings as listing')
+            ->join('instruments as instrument', 'instrument.id', '=', 'listing.instrument_id')
+            ->where(['listing.exchange' => 'MOEX', 'listing.board' => 'TQBR', 'listing.ticker' => $ticker])
+            ->whereNull('listing.valid_to')
+            ->where('listing.valid_from', '<=', now('Europe/Moscow')->toDateString())
+            ->whereNotNull('instrument.isin')
+            ->first(['listing.instrument_id', 'instrument.isin']);
     }
 
     private function listing(string $ticker): object
@@ -157,11 +206,11 @@ final class MarketHistoryImport
         });
     }
 
-    private function run(int $source, string $dataset, string $ticker, ?string $from, string $till, callable $execute): array
+    private function run(int $source, string $dataset, string $ticker, ?string $from, string $till, callable $execute, array $context = []): array
     {
         $id = DB::table('import_runs')->insertGetId([
             'source_id' => $source, 'dataset' => $dataset,
-            'scope' => $this->json(['ticker' => $ticker, 'from' => $from, 'till' => $till]),
+            'scope' => $this->json(['ticker' => $ticker, 'from' => $from, 'till' => $till] + $context),
             'status' => 'running',
         ]);
 
@@ -171,7 +220,7 @@ final class MarketHistoryImport
             $error = $exception instanceof RuntimeException && ! $exception instanceof QueryException
                 ? $exception->getMessage() : 'Ошибка обработки данных ('.class_basename($exception).').';
             DB::table('import_runs')->where('id', $id)->update([
-                'status' => 'failed', 'finished_at' => now(), 'error' => $error,
+                'status' => 'failed', 'finished_at' => DB::raw('CURRENT_TIMESTAMP'), 'error' => $error,
             ]);
 
             return ['run' => $id, 'status' => 'failed', 'error' => $error];
@@ -253,7 +302,7 @@ final class MarketHistoryImport
             }
 
             DB::table('import_runs')->where('id', $run)->update([
-                'status' => 'succeeded', 'finished_at' => $now, 'counts' => $this->json($counts),
+                'status' => 'succeeded', 'finished_at' => DB::raw('CURRENT_TIMESTAMP'), 'counts' => $this->json($counts),
             ]);
 
             return $counts;

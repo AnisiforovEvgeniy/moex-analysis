@@ -1,5 +1,6 @@
 import type { DividendFilters, DividendSort, ShareType } from '../../api/dividends.types'
 import { defaultDividendSorts, parseDividendSort } from './dividendSort'
+import { shareTypeOptions } from './getDividendFilterOptions'
 
 export const pageSizeOptions = [10, 25, 50, 100]
 
@@ -7,6 +8,7 @@ const defaultPageSize = 25
 const defaultShareType: ShareType = 'common_share'
 const pageSizeStorageKey = 'moex.dividends.pageSize'
 const filtersStorageKey = 'moex.dividends.filters'
+const pipelineShareTypeStorageKey = 'moex.dividendPipeline.shareType'
 
 function readPreference(key: string): string | null {
   try {
@@ -31,6 +33,16 @@ export function readDividendPageSize(): number {
 
 export function saveDividendPageSize(size: number) {
   writePreference(pageSizeStorageKey, String(size))
+}
+
+export function readPipelineShareType(): ShareType | undefined {
+  const saved = readPreference(pipelineShareTypeStorageKey)
+  if (saved === '') return undefined
+  return shareTypeOptions.find(({ value }) => value === saved)?.value ?? defaultShareType
+}
+
+export function savePipelineShareType(shareType: ShareType | undefined) {
+  writePreference(pipelineShareTypeStorageKey, shareType ?? '')
 }
 
 function readSort(value: unknown): DividendSort | undefined {

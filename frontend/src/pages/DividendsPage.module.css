@@ -16,6 +16,20 @@
   border-inline-start: 4px solid var(--moex-accent);
 }
 
+.titleRow {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  align-items: baseline;
+  gap: 0.5rem 1rem;
+}
+
+.pipelineLink {
+  color: var(--moex-accent);
+  font-weight: 600;
+  text-underline-offset: 0.18em;
+}
+
 .panel {
   --moex-table-height: clamp(12rem, 55dvh, 34rem);
   min-inline-size: 0;

@@ -19,6 +19,73 @@
     }
   ],
   "paths": {
+    "/dividends/upcoming": {
+      "get": {
+        "tags": [
+          "Дивиденды"
+        ],
+        "operationId": "getUpcomingDividends",
+        "summary": "Объявленные дивидендные отсечки",
+        "description": "Будущие даты закрытия реестра по записям Инвестминта. Оценка доходности рассчитана по последней сохранённой дневной цене закрытия. Медиана рассчитана только по историческим гэпам, закрывшимся в доступной истории. Прогнозные записи исключены.",
+        "parameters": [
+          {
+            "name": "year",
+            "in": "query",
+            "description": "Год закрытия реестра. По умолчанию текущий год по Москве.",
+            "schema": {
+              "type": "integer",
+              "minimum": 1000,
+              "maximum": 9999
+            },
+            "example": 2027
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Объявленные отсечки по датам реестра",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "data"
+                  ],
+                  "properties": {
+                    "data": {
+                      "type": "array",
+                      "items": {
+                        "$ref": "#/components/schemas/UpcomingDividend"
+                      }
+                    }
+                  }
+                },
+                "example": {
+                  "data": [
+                    {
+                      "id": "123",
+                      "ticker": "ROSN",
+                      "companyShortName": "Роснефть",
+                      "recordDate": "2027-01-12",
+                      "amount": 9.44,
+                      "currency": "RUB",
+                      "yieldPercent": null,
+                      "priceDate": null,
+                      "medianGapSessions": null,
+                      "gapSampleSize": 0,
+                      "gapHistory": [],
+                      "sourceUrl": "https://e-disclosure.ru/portal/event.aspx?EventId=umd84x5Ulkqd5IC7unjBtg-B-B"
+                    }
+                  ]
+                }
+              }
+            }
+          },
+          "422": {
+            "$ref": "#/components/responses/ValidationError"
+          }
+        }
+      }
+    },
     "/dividends": {
       "get": {
         "tags": [
@@ -568,6 +635,77 @@
       }
     },
     "schemas": {
+      "UpcomingDividend": {
+        "type": "object",
+        "required": [
+          "id",
+          "ticker",
+          "companyShortName",
+          "kind",
+          "recordDate",
+          "amount",
+          "currency",
+          "yieldPercent",
+          "priceDate",
+          "medianGapSessions",
+          "gapSampleSize",
+          "gapHistory",
+          "sourceUrl"
+        ],
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "ticker": {
+            "type": "string"
+          },
+          "companyShortName": {
+            "type": "string"
+          },
+          "kind": {
+            "type": "string",
+            "description": "Instrument type from the market catalogue."
+          },
+          "recordDate": {
+            "type": "string",
+            "format": "date"
+          },
+          "amount": {
+            "type": "number"
+          },
+          "currency": {
+            "type": "string"
+          },
+          "yieldPercent": {
+            "type": "number",
+            "nullable": true
+          },
+          "priceDate": {
+            "type": "string",
+            "format": "date",
+            "nullable": true
+          },
+          "medianGapSessions": {
+            "type": "number",
+            "nullable": true
+          },
+          "gapSampleSize": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "gapHistory": {
+            "type": "array",
+            "description": "Past dividend payments and gap outcomes for the same listing, newest first.",
+            "items": {
+              "$ref": "#/components/schemas/Payment"
+            }
+          },
+          "sourceUrl": {
+            "type": "string",
+            "format": "uri"
+          }
+        }
+      },
       "Payment": {
         "type": "object",
         "required": [
@@ -613,7 +751,8 @@
               "no_gap",
               "insufficient_data",
               "missing_purchase_date",
-              "missing_ex_session"
+              "missing_ex_session",
+              "announced"
             ]
           },
           "gapClosedDate": {
@@ -833,7 +972,7 @@
           },
           "payments": {
             "type": "object",
-            "description": "Ключи — годы отсечки или undated для выплат без определённой даты отсечки.",
+            "description": "Ключи — годы отсечки, годы закрытия реестра для объявленных выплат или undated для исторических выплат без даты отсечки. Для объявленных выплат доходность рассчитана по последней сохранённой цене закрытия.",
             "additionalProperties": {
               "type": "array",
               "items": {

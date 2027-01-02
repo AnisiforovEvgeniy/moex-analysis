@@ -2,6 +2,7 @@ import type { DividendPayment, GapStatus } from '../api/dividends.types'
 import { formatDate } from './formatDate'
 
 const unavailableLabels: Partial<Record<GapStatus, string>> = {
+  announced: 'Выплата объявлена, фактического гэпа пока нет',
   insufficient_data: 'Недостаточно котировок',
   missing_purchase_date: 'Последний день покупки неизвестен',
   missing_ex_session: 'Нет котировок первой сессии после отсечки',

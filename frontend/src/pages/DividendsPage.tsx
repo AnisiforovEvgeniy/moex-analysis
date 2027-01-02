@@ -1,3 +1,4 @@
+import { Link } from 'react-router'
 import Table from '../Components/Table/Table'
 import Select from '../Components/Select/Select'
 import { DividendGapLegend, getDividendColumns, getDividendScrollWidth } from '../Components/Table/Templates/dividendColumns'
@@ -14,7 +15,10 @@ export default function DividendsPage() {
   return (
     <main className={[layout.page, styles.widePage].join(' ')}>
       <header className={styles.header}>
-        <h1 className={layout.heading}>Дивиденды</h1>
+        <div className={styles.titleRow}>
+          <h1 className={layout.heading}>Дивиденды</h1>
+          <Link className={styles.pipelineLink} to="/dividend-pipeline">Дивидендный конвейер →</Link>
+        </div>
         <p className={styles.description}>Данные из базы MOEX</p>
       </header>
       <section className={styles.panel} aria-label="История дивидендов">
